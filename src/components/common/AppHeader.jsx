@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, m } from 'motion/react';
-import { Camera, LayoutDashboard, LogOut, Menu, Shield, User, X } from 'lucide-react';
+import { Camera, LayoutDashboard, LogOut, Menu, MessageCircle, Shield, User, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { Button } from './Button';
 import { useAuth } from '../../context/AuthContext';
 
 const APP_NAV_LINKS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
+  { to: '/inbox', label: 'Inbox', icon: MessageCircle },
   { to: '/profile', label: 'Profile', icon: User },
   { to: '/profile/photos', label: 'Photos', icon: Camera },
   { to: '/settings/privacy', label: 'Privacy', icon: Shield },

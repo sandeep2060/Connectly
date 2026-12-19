@@ -11,6 +11,7 @@ import {
   User,
 } from 'lucide-react';
 import { AppHeader } from '../components/common/AppHeader';
+import { MobileBottomNav } from '../components/common/MobileBottomNav';
 import { Button } from '../components/common/Button';
 import { useAuth } from '../context/AuthContext';
 import { profileApi } from '../utils/profileApi';
@@ -50,7 +51,7 @@ export default function DashboardPage({ theme, onToggleTheme, onNotify }) {
     <div className="flex min-h-dvh flex-col bg-[var(--color-bg)] text-[var(--color-text-primary)]">
       <AppHeader theme={theme} onToggleTheme={onToggleTheme} onNotify={onNotify} />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-24 sm:px-6 sm:pt-12 md:pb-12">
         <div className="rounded-3xl connectly-card p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
@@ -80,6 +81,9 @@ export default function DashboardPage({ theme, onToggleTheme, onNotify }) {
             <div className="flex flex-wrap gap-2.5">
               <Button variant="primary" size="sm" to="/profile">
                 View Profile
+              </Button>
+              <Button variant="secondary" size="sm" to="/inbox">
+                Inbox
               </Button>
               <Button variant="outline" size="sm" to="/profile/edit">
                 Edit Profile
@@ -172,10 +176,12 @@ export default function DashboardPage({ theme, onToggleTheme, onNotify }) {
             <strong className="font-semibold text-[var(--color-text-primary)]">
               Step 3 Milestone Active:
             </strong>{' '}
-            Onboarding and profile management are now live. Discovery feeds, matching, and real-time chat will be added in upcoming milestones.
+            Onboarding, TikTok-style profile, and Inbox preview are live. Discovery feeds, matching, and real-time multi-user chat will connect in upcoming milestones.
           </div>
         </div>
       </main>
+
+      <MobileBottomNav />
     </div>
   );
 }

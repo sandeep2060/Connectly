@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, MapPin, Save, User } from 'lucide-react';
 import { AppHeader } from '../components/common/AppHeader';
+import { MobileBottomNav } from '../components/common/MobileBottomNav';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { InterestSelector } from '../components/profile/InterestSelector';
@@ -145,7 +146,7 @@ export default function EditProfilePage({ theme, onToggleTheme, onNotify }) {
     <div className="flex min-h-dvh flex-col bg-[var(--color-bg)] text-[var(--color-text-primary)]">
       <AppHeader theme={theme} onToggleTheme={onToggleTheme} onNotify={onNotify} />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-8 pb-24 sm:px-6 sm:pt-10 md:pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link
@@ -282,6 +283,8 @@ export default function EditProfilePage({ theme, onToggleTheme, onNotify }) {
           </form>
         )}
       </main>
+
+      <MobileBottomNav />
     </div>
   );
 }
