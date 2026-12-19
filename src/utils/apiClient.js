@@ -86,7 +86,9 @@ export async function apiRequest(
     ...headers,
   };
 
-  if (body !== undefined) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+
+  if (body !== undefined && !isFormData) {
     requestHeaders['Content-Type'] = 'application/json';
   }
 
@@ -100,11 +102,11 @@ export async function apiRequest(
       method,
       credentials: 'include',
       headers: requestHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
   } catch {
     throw new ApiError(
-      'Unable to connect to the Connectly server. Please make sure the backend is running.',
+      'Unable to connect to Connectly right now. Please check your internet connection and try again.',
       { status: 0, code: 'NETWORK_ERROR' }
     );
   }

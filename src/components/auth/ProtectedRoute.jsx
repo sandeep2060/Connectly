@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-export function ProtectedRoute({ children }) {
-  const { isAuthenticated, isInitializing } = useAuth();
+export function ProtectedRoute({ children, requireOnboardingComplete = true }) {
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
 
   if (isInitializing) {
@@ -24,6 +24,10 @@ export function ProtectedRoute({ children }) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (requireOnboardingComplete && !user?.onboardingCompleted) {
+    return <Navigate to="/onboarding" replace state={{ from: location }} />;
   }
 
   return children;

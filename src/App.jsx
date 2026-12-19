@@ -9,7 +9,12 @@ import { useTheme } from './hooks/useTheme';
 
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const EditProfilePage = lazy(() => import('./pages/EditProfilePage'));
+const ProfilePhotosPage = lazy(() => import('./pages/ProfilePhotosPage'));
+const PrivacySettingsPage = lazy(() => import('./pages/PrivacySettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function ScrollToTopOnRoute() {
@@ -103,10 +108,70 @@ export function App() {
                   }
                 />
                 <Route
+                  path="/onboarding"
+                  element={
+                    <ProtectedRoute requireOnboardingComplete={false}>
+                      <OnboardingPage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/dashboard"
                   element={
                     <ProtectedRoute>
                       <DashboardPage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile/edit"
+                  element={
+                    <ProtectedRoute>
+                      <EditProfilePage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile/photos"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePhotosPage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/settings/privacy"
+                  element={
+                    <ProtectedRoute>
+                      <PrivacySettingsPage
                         theme={theme}
                         onToggleTheme={toggleTheme}
                         onNotify={notify}

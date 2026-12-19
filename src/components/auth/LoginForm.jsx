@@ -93,10 +93,16 @@ export function LoginForm({ onNotify }) {
       onNotify?.({
         tone: 'success',
         title: `Welcome back, ${result.user.fullName}`,
-        description: 'Signed in securely.',
+        description: result.user.onboardingCompleted
+          ? 'Signed in securely.'
+          : 'Let’s finish setting up your Connectly profile.',
       });
 
-      const redirectTarget = location.state?.from?.pathname || '/dashboard';
+      const defaultTarget = result.user.onboardingCompleted ? '/dashboard' : '/onboarding';
+      const redirectTarget =
+        result.user.onboardingCompleted && location.state?.from?.pathname
+          ? location.state.from.pathname
+          : defaultTarget;
       navigate(redirectTarget, { replace: true });
     } catch (error) {
       if (error?.fieldErrors) {
