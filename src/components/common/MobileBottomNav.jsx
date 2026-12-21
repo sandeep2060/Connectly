@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, MessageCircle, Plus, Shield, User } from 'lucide-react';
+import { Compass, Home, MessageCircle, Plus, User } from 'lucide-react';
 
 export function MobileBottomNav({ unreadInboxCount = 2 }) {
   return (
@@ -32,7 +32,7 @@ export function MobileBottomNav({ unreadInboxCount = 2 }) {
         </NavLink>
 
         <NavLink
-          to="/settings/privacy"
+          to="/discover"
           className={({ isActive }) =>
             `flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium transition-colors ${
               isActive
@@ -43,12 +43,12 @@ export function MobileBottomNav({ unreadInboxCount = 2 }) {
         >
           {({ isActive }) => (
             <>
-              <Shield
+              <Compass
                 className={`h-5 w-5 ${isActive ? 'text-[#8B5CF6]' : ''}`}
                 strokeWidth={isActive ? 2.4 : 1.9}
                 aria-hidden="true"
               />
-              <span>Privacy</span>
+              <span>Discover</span>
             </>
           )}
         </NavLink>

@@ -11,6 +11,7 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const DiscoverPage = lazy(() => import('./pages/DiscoverPage'));
 const InboxPage = lazy(() => import('./pages/InboxPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const EditProfilePage = lazy(() => import('./pages/EditProfilePage'));
@@ -125,6 +126,18 @@ export function App() {
                   element={
                     <ProtectedRoute>
                       <DashboardPage
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onNotify={notify}
+                      />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/discover"
+                  element={
+                    <ProtectedRoute>
+                      <DiscoverPage
                         theme={theme}
                         onToggleTheme={toggleTheme}
                         onNotify={notify}

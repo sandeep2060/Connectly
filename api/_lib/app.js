@@ -7,17 +7,25 @@ import { createAuthService } from './services/authService.js';
 import { createAuthController } from './controllers/authController.js';
 import { createProfileService } from './services/profileService.js';
 import { createProfileController } from './controllers/profileController.js';
+import { createDiscoverService } from './services/discoverService.js';
+import { createDiscoverController } from './controllers/discoverController.js';
+import { createPostService } from './services/postService.js';
+import { createPostController } from './controllers/postController.js';
 import { createPhotoStorage } from './services/photoStorageService.js';
 import { createRequireAuth } from './middleware/authMiddleware.js';
 import { createAuthRateLimiters } from './middleware/rateLimiter.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createProfileRouter } from './routes/profileRoutes.js';
+import { createDiscoverRouter } from './routes/discoverRoutes.js';
+import { createPostRouter } from './routes/postRoutes.js';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApp({
   config,
   authRepo,
   profileRepo,
+  discoverRepo,
+  postRepo,
   photoStorage,
   ensureReady,
 }) {
@@ -99,9 +107,10 @@ export function createApp({
     })
   );
 
+  const resolvedPhotoStorage =
+    photoStorage || createPhotoStorage(config.cloudinary);
+
   if (profileRepo) {
-    const resolvedPhotoStorage =
-      photoStorage || createPhotoStorage(config.cloudinary);
     const profileService = createProfileService({
       profileRepo,
       photoStorage: resolvedPhotoStorage,
@@ -115,6 +124,36 @@ export function createApp({
       '/api/profile',
       createProfileRouter({
         profileController,
+        requireAuth,
+        uploadLimiter: rateLimiters.uploadLimiter,
+      })
+    );
+  }
+
+  if (discoverRepo) {
+    const discoverService = createDiscoverService({ discoverRepo });
+    const discoverController = createDiscoverController({ discoverService });
+
+    app.use(
+      '/api/discover',
+      createDiscoverRouter({
+        discoverController,
+        requireAuth,
+      })
+    );
+  }
+
+  if (postRepo) {
+    const postService = createPostService({
+      postRepo,
+      photoStorage: resolvedPhotoStorage,
+    });
+    const postController = createPostController({ postService });
+
+    app.use(
+      '/api/posts',
+      createPostRouter({
+        postController,
         requireAuth,
         uploadLimiter: rateLimiters.uploadLimiter,
       })

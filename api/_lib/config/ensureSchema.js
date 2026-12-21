@@ -89,10 +89,12 @@ export function ensureDatabaseSchema(pool, cacheKey = 'default') {
     const check = await pool.query(`
       SELECT
         to_regclass('public.users') AS users_tbl,
-        to_regclass('public.user_profiles') AS profiles_tbl
+        to_regclass('public.user_profiles') AS profiles_tbl,
+        to_regclass('public.discovery_actions') AS discovery_tbl,
+        to_regclass('public.posts') AS posts_tbl
     `);
     const row = check.rows[0];
-    if (row?.users_tbl && row?.profiles_tbl) {
+    if (row?.users_tbl && row?.profiles_tbl && row?.discovery_tbl && row?.posts_tbl) {
       return;
     }
     await runDatabaseMigrations(pool, { log: false });
