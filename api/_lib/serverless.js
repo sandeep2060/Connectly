@@ -5,6 +5,7 @@ import { createAuthRepository } from './repositories/authRepository.js';
 import { createProfileRepository } from './repositories/profileRepository.js';
 import { createDiscoverRepository } from './repositories/discoverRepository.js';
 import { createPostRepository } from './repositories/postRepository.js';
+import { createMessageRepository } from './repositories/messageRepository.js';
 import { createPhotoStorage } from './services/photoStorageService.js';
 import { createApp } from './app.js';
 
@@ -43,6 +44,7 @@ export function getServerlessApp({
   profileRepo: customProfileRepo,
   discoverRepo: customDiscoverRepo,
   postRepo: customPostRepo,
+  messageRepo: customMessageRepo,
   photoStorage: customPhotoStorage,
 } = {}) {
   if (customConfig && customAuthRepo) {
@@ -52,6 +54,7 @@ export function getServerlessApp({
       profileRepo: customProfileRepo,
       discoverRepo: customDiscoverRepo,
       postRepo: customPostRepo,
+      messageRepo: customMessageRepo,
       photoStorage: customPhotoStorage,
     });
   }
@@ -76,6 +79,7 @@ export function getServerlessApp({
   const profileRepo = customProfileRepo || createProfileRepository(pool);
   const discoverRepo = customDiscoverRepo || createDiscoverRepository(pool);
   const postRepo = customPostRepo || createPostRepository(pool);
+  const messageRepo = customMessageRepo || createMessageRepository(pool);
   const photoStorage = customPhotoStorage || createPhotoStorage(config.cloudinary);
   const ensureReady = customAuthRepo
     ? undefined
@@ -87,6 +91,7 @@ export function getServerlessApp({
     profileRepo,
     discoverRepo,
     postRepo,
+    messageRepo,
     photoStorage,
     ensureReady,
   });

@@ -31,6 +31,13 @@ export const profileApi = {
     });
   },
 
+  checkUsernameAvailability(username) {
+    return apiRequest(
+      `/api/profile/username-available?username=${encodeURIComponent(username || '')}`,
+      { method: 'GET' }
+    );
+  },
+
   getPreferences() {
     return apiRequest('/api/profile/preferences', { method: 'GET' });
   },

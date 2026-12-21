@@ -17,6 +17,7 @@ export function createProfileRouter({ profileController, requireAuth, uploadLimi
 
   router.get('/me', profileController.getMyProfile);
   router.put('/me', profileController.updateMyProfile);
+  router.get('/username-available', profileController.checkUsernameAvailability);
   router.post('/onboarding', profileController.completeOnboarding);
 
   router.get('/preferences', profileController.getPreferences);

@@ -91,10 +91,22 @@ export function ensureDatabaseSchema(pool, cacheKey = 'default') {
         to_regclass('public.users') AS users_tbl,
         to_regclass('public.user_profiles') AS profiles_tbl,
         to_regclass('public.discovery_actions') AS discovery_tbl,
-        to_regclass('public.posts') AS posts_tbl
+        to_regclass('public.posts') AS posts_tbl,
+        to_regclass('public.messages') AS messages_tbl,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'username'
+        ) AS has_username_col
     `);
     const row = check.rows[0];
-    if (row?.users_tbl && row?.profiles_tbl && row?.discovery_tbl && row?.posts_tbl) {
+    if (
+      row?.users_tbl &&
+      row?.profiles_tbl &&
+      row?.discovery_tbl &&
+      row?.posts_tbl &&
+      row?.messages_tbl &&
+      row?.has_username_col
+    ) {
       return;
     }
     await runDatabaseMigrations(pool, { log: false });

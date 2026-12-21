@@ -65,6 +65,15 @@ export function createProfileController({ profileService }) {
       res.status(200).json(profile);
     },
 
+    async checkUsernameAvailability(req, res) {
+      const rawUsername = String(req.query?.username || '');
+      const result = await profileService.checkUsernameAvailability(
+        req.user.id,
+        rawUsername
+      );
+      res.status(200).json(result);
+    },
+
     async getPreferences(req, res) {
       const preferences = await profileService.getPreferences(req.user.id);
       res.status(200).json({ preferences });

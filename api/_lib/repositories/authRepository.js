@@ -1,8 +1,12 @@
+import { buildBaseUsernameSlug } from '../utils/username.js';
+
 export function toSafeUser(row) {
   if (!row) return null;
   return {
     id: row.id,
     fullName: row.full_name,
+    username: row.username || null,
+    usernameChangedAt: row.username_changed_at || null,
     email: row.email,
     dateOfBirth:
       row.date_of_birth instanceof Date
@@ -18,10 +22,26 @@ export function toSafeUser(row) {
 }
 
 export function createAuthRepository(pool) {
+  async function generateUniqueUsername(fullName, email) {
+    const base = buildBaseUsernameSlug(fullName, email);
+    let candidate = base;
+    let suffix = 1;
+    while (suffix < 50) {
+      const { rowCount } = await pool.query(
+        'SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1',
+        [candidate]
+      );
+      if (rowCount === 0) return candidate;
+      suffix += 1;
+      candidate = `${base.slice(0, 24)}_${suffix}`;
+    }
+    return `${base.slice(0, 20)}_${Date.now().toString(36).slice(-5)}`;
+  }
+
   return {
     async findUserByEmail(normalizedEmail) {
       const { rows } = await pool.query(
-        `SELECT u.id, u.full_name, u.email, u.password_hash, u.date_of_birth,
+        `SELECT u.id, u.full_name, u.username, u.username_changed_at, u.email, u.password_hash, u.date_of_birth,
                 u.account_status, u.email_verified, u.created_at, u.updated_at, u.last_login_at,
                 COALESCE(up.onboarding_completed, FALSE) AS onboarding_completed
          FROM users u
@@ -35,7 +55,7 @@ export function createAuthRepository(pool) {
 
     async findUserById(userId) {
       const { rows } = await pool.query(
-        `SELECT u.id, u.full_name, u.email, u.date_of_birth,
+        `SELECT u.id, u.full_name, u.username, u.username_changed_at, u.email, u.date_of_birth,
                 u.account_status, u.email_verified, u.created_at, u.updated_at, u.last_login_at,
                 COALESCE(up.onboarding_completed, FALSE) AS onboarding_completed
          FROM users u
@@ -48,13 +68,14 @@ export function createAuthRepository(pool) {
     },
 
     async createUser({ fullName, email, passwordHash, dateOfBirth }) {
+      const username = await generateUniqueUsername(fullName, email);
       const { rows } = await pool.query(
-        `INSERT INTO users (full_name, email, password_hash, date_of_birth, account_status, email_verified)
-         VALUES ($1, $2, $3, $4, 'active', FALSE)
-         RETURNING id, full_name, email, date_of_birth,
+        `INSERT INTO users (full_name, username, email, password_hash, date_of_birth, account_status, email_verified)
+         VALUES ($1, $2, $3, $4, $5, 'active', FALSE)
+         RETURNING id, full_name, username, username_changed_at, email, date_of_birth,
                    account_status, email_verified, created_at, updated_at, last_login_at,
                    FALSE AS onboarding_completed`,
-        [fullName, email, passwordHash, dateOfBirth]
+        [fullName, username, email, passwordHash, dateOfBirth]
       );
       return rows[0];
     },
@@ -66,7 +87,7 @@ export function createAuthRepository(pool) {
          FROM (SELECT $1::uuid AS target_id) q
          LEFT JOIN user_profiles up ON up.user_id = q.target_id
          WHERE u.id = q.target_id
-         RETURNING u.id, u.full_name, u.email, u.date_of_birth,
+         RETURNING u.id, u.full_name, u.username, u.username_changed_at, u.email, u.date_of_birth,
                    u.account_status, u.email_verified, u.created_at, u.updated_at, u.last_login_at,
                    COALESCE(up.onboarding_completed, FALSE) AS onboarding_completed`,
         [userId]
@@ -93,6 +114,8 @@ export function createAuthRepository(pool) {
                 rt.revoked_at,
                 u.id,
                 u.full_name,
+                u.username,
+                u.username_changed_at,
                 u.email,
                 u.date_of_birth,
                 u.account_status,

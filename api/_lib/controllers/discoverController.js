@@ -9,6 +9,12 @@ export function createDiscoverController({ discoverService }) {
       res.status(200).json(feed);
     },
 
+    async search(req, res) {
+      const query = String(req.query?.q || '').slice(0, 80);
+      const result = await discoverService.searchProfiles(req.user.id, query);
+      res.status(200).json(result);
+    },
+
     async recordAction(req, res) {
       const parsed = discoverActionSchema.safeParse(req.body);
       if (!parsed.success) {

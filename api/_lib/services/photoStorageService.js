@@ -119,6 +119,14 @@ export function createPhotoStorage(cloudinaryConfig) {
         // Best-effort remote cleanup; DB deletion remains authoritative.
       });
     },
+
+    async uploadChatMedia({ buffer, mimeType }) {
+      const base64 = buffer.toString('base64');
+      return {
+        mediaUrl: `data:${mimeType};base64,${base64}`,
+        mimeType,
+      };
+    },
   };
 }
 

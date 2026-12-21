@@ -1,5 +1,11 @@
 import { AppError } from '../utils/appError.js';
 import { validateUploadedImageBuffer } from '../utils/imageValidator.js';
+import {
+  getUsernameChangeStatus,
+  normalizeUsername,
+  USERNAME_CHANGE_COOLDOWN_DAYS,
+  USERNAME_REGEX,
+} from '../utils/username.js';
 
 export const MAX_PHOTOS_PER_USER = 6;
 
@@ -147,6 +153,7 @@ export function createProfileService({ profileRepo, photoStorage }) {
         profile: {
           userId: bundle.user.id,
           fullName: bundle.user.fullName,
+          username: bundle.user.username,
           age: bundle.user.age,
           gender: bundle.profile.gender,
           city: bundle.profile.city,
@@ -180,11 +187,76 @@ export function createProfileService({ profileRepo, photoStorage }) {
       };
     },
 
+    async checkUsernameAvailability(userId, rawUsername) {
+      const normalized = normalizeUsername(rawUsername);
+      if (!normalized || !USERNAME_REGEX.test(normalized)) {
+        return {
+          username: normalized,
+          available: false,
+          valid: false,
+          message:
+            'Username must be 3–30 characters using lowercase letters, numbers, and underscores.',
+        };
+      }
+
+      const existing = await profileRepo.findUserByUsername?.(normalized);
+      const isAvailable = !existing || existing.id === userId;
+      return {
+        username: normalized,
+        available: isAvailable,
+        valid: true,
+        message: isAvailable
+          ? `@${normalized} is available`
+          : 'User already exists.',
+      };
+    },
+
     async updateMyProfile(userId, payload) {
       const current = await profileRepo.getFullProfileByUserId(userId);
       assertAdultEligibility(current);
 
       const updates = { ...payload };
+
+      if (payload.username !== undefined) {
+        const nextUsername = normalizeUsername(payload.username);
+        const currentUsername = normalizeUsername(current.user.username || '');
+
+        if (nextUsername !== currentUsername) {
+          const cooldown = getUsernameChangeStatus(current.user.usernameChangedAt);
+          if (!cooldown.canChange) {
+            throw new AppError(
+              `You can only change your username once every ${USERNAME_CHANGE_COOLDOWN_DAYS} days. Try again in ${cooldown.daysRemaining} day${cooldown.daysRemaining === 1 ? '' : 's'}.`,
+              400,
+              {
+                code: 'USERNAME_COOLDOWN',
+                fieldErrors: {
+                  username: `Username can be changed again in ${cooldown.daysRemaining} day${cooldown.daysRemaining === 1 ? '' : 's'}.`,
+                },
+              }
+            );
+          }
+
+          const existingOwner = await profileRepo.findUserByUsername?.(nextUsername);
+          if (existingOwner && existingOwner.id !== userId) {
+            throw new AppError(
+              'User already exists. Please choose a different username.',
+              409,
+              {
+                code: 'USERNAME_ALREADY_EXISTS',
+                fieldErrors: {
+                  username: 'User already exists.',
+                },
+              }
+            );
+          }
+
+          updates.username = nextUsername;
+          updates.updateUsernameChangedAt = true;
+        } else {
+          delete updates.username;
+        }
+      }
+
       if (payload.interestIds !== undefined) {
         updates.interestIds = await assertValidInterestIds(payload.interestIds);
       }
@@ -192,11 +264,27 @@ export function createProfileService({ profileRepo, photoStorage }) {
         updates.intentions = await assertValidIntentions(payload.intentions);
       }
 
-      const updated = await profileRepo.updateProfile(userId, updates);
-      return {
-        ...updated,
-        completion: calculateProfileCompletion(updated),
-      };
+      try {
+        const updated = await profileRepo.updateProfile(userId, updates);
+        return {
+          ...updated,
+          completion: calculateProfileCompletion(updated),
+        };
+      } catch (error) {
+        if (error?.code === '23505') {
+          throw new AppError(
+            'User already exists. Please choose a different username.',
+            409,
+            {
+              code: 'USERNAME_ALREADY_EXISTS',
+              fieldErrors: {
+                username: 'User already exists.',
+              },
+            }
+          );
+        }
+        throw error;
+      }
     },
 
     async getPreferences(userId) {

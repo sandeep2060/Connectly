@@ -73,6 +73,8 @@ export function createDiscoverRepository(pool) {
     return userRows.map((row) => ({
       userId: row.id,
       fullName: row.full_name,
+      username: row.username || null,
+      emailLocalPart: row.email ? String(row.email).split('@')[0] : '',
       age: computeAgeFromDbDate(row.date_of_birth),
       gender: row.gender,
       city: row.city,
@@ -87,6 +89,7 @@ export function createDiscoverRepository(pool) {
       interests: interestsByUser.get(row.id) || [],
       intentions: intentionsByUser.get(row.id) || [],
       matched: Boolean(row.is_mutual_match),
+      viewerAction: row.viewer_action || null,
       likedAt: row.liked_at || null,
     }));
   }
@@ -151,6 +154,8 @@ export function createDiscoverRepository(pool) {
       const { rows } = await pool.query(
         `SELECT u.id,
                 u.full_name,
+                u.username,
+                u.email,
                 u.date_of_birth,
                 up.gender,
                 up.city,
@@ -170,6 +175,43 @@ export function createDiscoverRepository(pool) {
            AND da.id IS NULL
          ORDER BY u.last_login_at DESC NULLS LAST, up.updated_at DESC
          LIMIT 120`,
+        [viewerUserId]
+      );
+
+      return hydrateUsers(rows);
+    },
+
+    async listSearchableProfiles(viewerUserId) {
+      const { rows } = await pool.query(
+        `SELECT u.id,
+                u.full_name,
+                u.username,
+                u.email,
+                u.date_of_birth,
+                up.gender,
+                up.city,
+                up.bio,
+                COALESCE(ups.profile_visibility, up.profile_visibility, 'members') AS profile_visibility,
+                COALESCE(ups.show_online_status, up.show_online_status, TRUE) AS show_online_status,
+                COALESCE(ups.show_intentions_on_profile, TRUE) AS show_intentions_on_profile,
+                da.action AS viewer_action,
+                EXISTS (
+                  SELECT 1 FROM discovery_actions reverse_da
+                  WHERE reverse_da.actor_user_id = u.id
+                    AND reverse_da.target_user_id = $1
+                    AND reverse_da.action = 'like'
+                ) AS is_mutual_match
+         FROM users u
+         INNER JOIN user_profiles up ON up.user_id = u.id
+         LEFT JOIN user_privacy_settings ups ON ups.user_id = u.id
+         LEFT JOIN discovery_actions da
+           ON da.actor_user_id = $1 AND da.target_user_id = u.id
+         WHERE u.id <> $1
+           AND u.account_status = 'active'
+           AND up.onboarding_completed = TRUE
+           AND COALESCE(ups.profile_visibility, up.profile_visibility, 'members') IN ('public', 'members')
+         ORDER BY u.last_login_at DESC NULLS LAST, up.updated_at DESC
+         LIMIT 200`,
         [viewerUserId]
       );
 
@@ -232,6 +274,7 @@ export function createDiscoverRepository(pool) {
       const { rows } = await pool.query(
         `SELECT u.id,
                 u.full_name,
+                u.username,
                 u.date_of_birth,
                 up.gender,
                 up.city,

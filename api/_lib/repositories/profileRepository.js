@@ -1,4 +1,8 @@
 import { calculateAgeYears, parseStrictIsoDate } from '../utils/date.js';
+import {
+  buildBaseUsernameSlug,
+  getUsernameChangeStatus,
+} from '../utils/username.js';
 
 function computeAgeFromDbDate(dbDate) {
   if (!dbDate) return null;
@@ -69,7 +73,8 @@ function mapPrivacyRow(row, profileRow) {
 export function createProfileRepository(pool) {
   async function loadProfileBundle(clientOrPool, userId) {
     const userRes = await clientOrPool.query(
-      `SELECT id, full_name, email, date_of_birth, account_status, email_verified, created_at, last_login_at
+      `SELECT id, full_name, username, username_changed_at, email, date_of_birth,
+              account_status, email_verified, created_at, last_login_at
        FROM users
        WHERE id = $1
        LIMIT 1`,
@@ -135,10 +140,19 @@ export function createProfileRepository(pool) {
         ? userRow.date_of_birth.toISOString().slice(0, 10)
         : String(userRow.date_of_birth).slice(0, 10);
 
+    const username =
+      userRow.username || buildBaseUsernameSlug(userRow.full_name, userRow.email);
+    const usernameStatus = getUsernameChangeStatus(userRow.username_changed_at);
+
     return {
       user: {
         id: userRow.id,
         fullName: userRow.full_name,
+        username,
+        usernameChangedAt: userRow.username_changed_at || null,
+        canChangeUsername: usernameStatus.canChange,
+        usernameDaysRemaining: usernameStatus.daysRemaining,
+        nextUsernameChangeAt: usernameStatus.nextChangeAt,
         email: userRow.email,
         dateOfBirth: dobIso,
         age: computeAgeFromDbDate(dobIso),
@@ -216,6 +230,17 @@ export function createProfileRepository(pool) {
         [ids]
       );
       return rows.map((r) => Number(r.id));
+    },
+
+    async findUserByUsername(username) {
+      const { rows } = await pool.query(
+        `SELECT id, username
+         FROM users
+         WHERE LOWER(username) = LOWER($1)
+         LIMIT 1`,
+        [username]
+      );
+      return rows[0] || null;
     },
 
     async getFullProfileByUserId(userId) {
@@ -336,6 +361,16 @@ export function createProfileRepository(pool) {
             data.fullName,
             userId,
           ]);
+        }
+
+        if (data.username !== undefined) {
+          await client.query(
+            `UPDATE users
+             SET username = $1,
+                 username_changed_at = CASE WHEN $3::boolean THEN NOW() ELSE username_changed_at END
+             WHERE id = $2`,
+            [data.username, userId, Boolean(data.updateUsernameChangedAt)]
+          );
         }
 
         const existingRes = await client.query(

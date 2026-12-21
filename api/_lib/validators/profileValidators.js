@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeUsername, USERNAME_REGEX } from '../utils/username.js';
 
 export const GENDER_OPTIONS = [
   'woman',
@@ -104,6 +105,20 @@ export const updateProfileSchema = z.object({
         .string()
         .min(2, 'Full name must be at least 2 characters.')
         .max(80, 'Full name must be 80 characters or fewer.')
+    )
+    .optional(),
+  username: z
+    .string()
+    .transform(normalizeUsername)
+    .pipe(
+      z
+        .string()
+        .min(3, 'Username must be at least 3 characters.')
+        .max(30, 'Username must be 30 characters or fewer.')
+        .regex(
+          USERNAME_REGEX,
+          'Username can only use lowercase letters, numbers, and underscores.'
+        )
     )
     .optional(),
   gender: z.enum(GENDER_OPTIONS).optional(),

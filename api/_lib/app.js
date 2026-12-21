@@ -11,6 +11,8 @@ import { createDiscoverService } from './services/discoverService.js';
 import { createDiscoverController } from './controllers/discoverController.js';
 import { createPostService } from './services/postService.js';
 import { createPostController } from './controllers/postController.js';
+import { createMessageService } from './services/messageService.js';
+import { createMessageController } from './controllers/messageController.js';
 import { createPhotoStorage } from './services/photoStorageService.js';
 import { createRequireAuth } from './middleware/authMiddleware.js';
 import { createAuthRateLimiters } from './middleware/rateLimiter.js';
@@ -18,6 +20,7 @@ import { createAuthRouter } from './routes/authRoutes.js';
 import { createProfileRouter } from './routes/profileRoutes.js';
 import { createDiscoverRouter } from './routes/discoverRoutes.js';
 import { createPostRouter } from './routes/postRoutes.js';
+import { createMessageRouter } from './routes/messageRoutes.js';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApp({
@@ -26,6 +29,7 @@ export function createApp({
   profileRepo,
   discoverRepo,
   postRepo,
+  messageRepo,
   photoStorage,
   ensureReady,
 }) {
@@ -156,6 +160,22 @@ export function createApp({
         postController,
         requireAuth,
         uploadLimiter: rateLimiters.uploadLimiter,
+      })
+    );
+  }
+
+  if (messageRepo) {
+    const messageService = createMessageService({
+      messageRepo,
+      photoStorage: resolvedPhotoStorage,
+    });
+    const messageController = createMessageController({ messageService });
+
+    app.use(
+      '/api/messages',
+      createMessageRouter({
+        messageController,
+        requireAuth,
       })
     );
   }

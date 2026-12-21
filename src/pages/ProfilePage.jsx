@@ -82,8 +82,11 @@ export default function ProfilePage({ theme, onToggleTheme, onNotify }) {
     [data?.intentions, data?.privacy?.showIntentionsOnProfile]
   );
   const handle = useMemo(
-    () => buildHandle(data?.user?.fullName, data?.user?.email),
-    [data?.user?.fullName, data?.user?.email]
+    () =>
+      data?.user?.username
+        ? `@${data.user.username}`
+        : buildHandle(data?.user?.fullName, data?.user?.email),
+    [data?.user?.username, data?.user?.fullName, data?.user?.email]
   );
 
   const handleShareProfile = async () => {

@@ -5,6 +5,12 @@ export const discoverApi = {
     return apiRequest('/api/discover', { method: 'GET' });
   },
 
+  search(query) {
+    return apiRequest(`/api/discover/search?q=${encodeURIComponent(query || '')}`, {
+      method: 'GET',
+    });
+  },
+
   sendAction(targetUserId, action) {
     return apiRequest('/api/discover/action', {
       method: 'POST',

@@ -186,6 +186,7 @@ function createInMemoryDiscoverStores() {
         out.push({
           userId: candidate.id,
           fullName: candidate.fullName,
+          emailLocalPart: candidate.email.split('@')[0],
           age: candidate.age,
           gender: candidate.gender,
           city: candidate.city,
@@ -196,6 +197,35 @@ function createInMemoryDiscoverStores() {
           photos: candidate.photos,
           interests: candidate.interests,
           intentions: candidate.intentions,
+        });
+      }
+      return out;
+    },
+
+    async listSearchableProfiles(userId) {
+      const out = [];
+      for (const candidate of users.values()) {
+        if (candidate.id === userId) continue;
+        if (candidate.accountStatus !== 'active' || !candidate.onboardingCompleted) continue;
+        if (!['public', 'members'].includes(candidate.profileVisibility)) continue;
+        const entry = actions.get(`${userId}:${candidate.id}`);
+        const reverse = actions.get(`${candidate.id}:${userId}`);
+        out.push({
+          userId: candidate.id,
+          fullName: candidate.fullName,
+          emailLocalPart: candidate.email.split('@')[0],
+          age: candidate.age,
+          gender: candidate.gender,
+          city: candidate.city,
+          bio: candidate.bio,
+          profileVisibility: candidate.profileVisibility,
+          showOnlineStatus: candidate.showOnlineStatus,
+          showIntentionsOnProfile: candidate.showIntentionsOnProfile,
+          photos: candidate.photos,
+          interests: candidate.interests,
+          intentions: candidate.intentions,
+          viewerAction: entry?.action || null,
+          matched: entry?.action === 'like' && reverse?.action === 'like',
         });
       }
       return out;
@@ -383,5 +413,29 @@ describe('Connectly Discover & Match API', () => {
     const feedRestored = await feedRestoredRes.json();
     assert.equal(feedRestored.candidates.length, 1);
     assert.equal(feedRestored.candidates[0].userId, ids.farMatchId);
+  });
+
+  it('searches by name or @username and surfaces related names without exposing email', async () => {
+    const byUsernameRes = await fetch(
+      `${baseUrl}/api/discover/search?q=${encodeURIComponent('@maya_near')}`,
+      { headers: { Authorization: `Bearer ${viewerToken}` } }
+    );
+    assert.equal(byUsernameRes.status, 200);
+    const byUsername = await byUsernameRes.json();
+    assert.equal(byUsername.directMatches.length, 1);
+    assert.equal(byUsername.directMatches[0].userId, ids.nearMatchId);
+    assert.equal(byUsername.directMatches[0].username, '@maya_near');
+    assert.equal(byUsername.directMatches[0].email, undefined);
+
+    // Fuzzy/related name search ("myaa" finds "Maya Near" as a related name)
+    const relatedRes = await fetch(
+      `${baseUrl}/api/discover/search?q=${encodeURIComponent('myaa')}`,
+      { headers: { Authorization: `Bearer ${viewerToken}` } }
+    );
+    assert.equal(relatedRes.status, 200);
+    const relatedBody = await relatedRes.json();
+    assert.ok(
+      relatedBody.relatedMatches.some((person) => person.userId === ids.nearMatchId)
+    );
   });
 });
